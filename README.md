@@ -2,6 +2,14 @@
 
 一款运行在 Apple 芯片 Mac 上的个人台历。左边是照片、双语名言与每日一知，右边是可以翻页的农历月历。日程、随手记和收藏保存在本机。无需开发服务器或 Sider 账号。
 
+## 下载安装
+
+**[下载我的日历 · Mac 版](https://github.com/Jenifer-happy/my-calendar/releases/latest/download/MyCalendar-macOS-arm64.zip)** · [查看版本和校验值](https://github.com/Jenifer-happy/my-calendar/releases/latest)
+
+适用于 M 系列芯片的 Mac，建议使用 macOS 13.3 或更高版本。解压后将「我的日历」拖入「应用程序」并双击打开，无需安装开发工具。分享版的日签照片和邮票联网加载，断网时仍可查看月历、读名言、记日程和随手记。
+
+应用使用本地签名，未经 Apple 公证。首次打开时，macOS 可能提示无法验证开发者。请先确认来源和文件完整性，再参阅 [Apple 的安全打开说明](https://support.apple.com/zh-cn/102445)。
+
 ## 使用
 
 - 从「日程」输入「每年农历正月十五看花灯」或「5 月 10 日家庭聚会」。核对识别结果并点击保存。也可点左侧的加号手动添加或填写备注。
@@ -32,7 +40,7 @@ bash scripts/restore-photos.sh
 npm run build
 ```
 
-图片缓存不随代码上传。恢复脚本按索引从必应下载图片，可重复运行以补齐缺失文件。如果已有本地缓存，可直接将图片复制到 `content/photos/`。跳过恢复步骤也能构建，此时未缓存的图片需要联网，离线邮票和图片相关测试需要完整缓存。
+图片缓存不随代码上传。恢复脚本按索引从必应下载图片，可重复运行以补齐缺失文件。如果已有本地缓存，可直接将图片复制到 `content/photos/`。构建与下载版相同的轻量包时，使用干净的代码副本并跳过图片恢复步骤即可。
 
 双击构建生成的 `我的日历.app` 即可使用，也可把它移到 `~/Applications/`。构建使用本地签名，未经公证。换电脑时，请另行迁移个人数据。
 
@@ -43,5 +51,7 @@ npm run build
 ```sh
 node tests/verify.cjs 我的日历.app/Contents/Resources/web
 ```
+
+对于不带图片缓存的分享版，运行 `node tests/share.cjs` 验证图片重试和离线记录。
 
 测试使用隔离的临时存储。构建输出在项目目录，安装的程序和用户数据不受影响。构建包使用 React、Lucide、Inter、Cormorant Garamond，许可随应用保留。

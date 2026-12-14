@@ -1,20 +1,26 @@
-import type {DayPhoto} from './photos'
-import {offlinePhotoFor} from './photos'
+import {useEffect, useState} from 'react'
+import {type DayPhoto, type buildIndex, photoFor} from './photos'
 import {Heart} from 'lucide-react'
 import './postage.css'
 
-// One landscape from each month of the bundled photo archive.
+// Use the same local-first lookup as the daily photo, even without a bundled cache.
 const seasonal = [24, 6, 20, 16, 21, 2, 5, 7, 13, 11, 3, 7]
-  .map((day, month) => offlinePhotoFor(new Date(2026, month, day, 12)))
 
-export function MonthStamp({month}: {month: number}) {
-  return <Postage photo={seasonal[month]} />
+export function MonthStamp({month, index}: {month: number; index: ReturnType<typeof buildIndex>}) {
+  return <Postage key={month} photo={photoFor(index, 2026, month + 1, seasonal[month])} />
 }
 
 export function Postage({photo}: {photo?: DayPhoto | null}) {
-  if (!photo) return null
+  const [failed, setFailed] = useState('')
+  useEffect(() => {
+    if (!failed) return
+    const retry = () => setFailed('')
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [failed])
+  if (!photo || photo.url === failed) return null
   return <span className="postage" aria-hidden="true" title={[photo.title, photo.credit].join(' ')}>
-    <span className="stamp-paper"><img src={photo.url} draggable={false} alt=""/></span>
+    <span className="stamp-paper"><img src={photo.url} onError={() => setFailed(photo.url)} draggable={false} alt=""/></span>
     <svg className="seal" viewBox="0 0 82 42" fill="none" stroke="currentColor" strokeWidth="1">
       <circle cx="61" cy="21" r="20"/>
       <circle cx="61" cy="21" r="16.5" strokeWidth=".65"/>

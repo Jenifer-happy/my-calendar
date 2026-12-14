@@ -207,6 +207,11 @@ export default function App() {
   const primaryPhoto = useMemo(() => photoFor(photoIndex, sel.getFullYear(), sel.getMonth() + 1, sel.getDate()), [photoIndex, selKey]) // eslint-disable-line
   const photo = primaryPhoto && primaryPhoto.url !== photoFailed ? primaryPhoto : offlinePhotoFor(sel)
   const showPhoto=!!photo
+  useEffect(() => {
+    const retry = () => setPhotoFailed('')
+    window.addEventListener('online', retry)
+    return () => window.removeEventListener('online', retry)
+  }, [])
   // 预加载前后两天的图片，切换更顺滑
   useEffect(() => {
     for (const off of [-1,1,2]) {
@@ -452,13 +457,18 @@ export default function App() {
                 alt={photo!.title}
                 draggable={false}
                 onLoad={() => setPhotoReady(photo!.url)}
-                onError={() => setPhotoFailed(photo!.url)}
+                onError={() => { setPhotoFailed(photo!.url); setPeek(false) }}
               />
             )}
             <div className="photo-top">
               {ymd(sel) === ymd(today) && <span className="ph-pill today"><Heart size={11} fill="currentColor" aria-hidden="true" />今天</span>}
               {selHoliday && <span className={`ph-pill ${selHoliday.off ? 'off' : 'work'}`}>{selHoliday.off ? '休' : '班'} · {selHoliday.name.split('、')[0]}</span>}
             </div>
+            {!showPhoto && primaryPhoto && (
+              <button className="photo-retry ph-pill" onClick={() => setPhotoFailed('')}>
+                <RefreshCw size={13}/>重新加载照片
+              </button>
+            )}
             {showPhoto && (
               <div className="photo-cap" onClick={(e) => e.stopPropagation()}>
                 <MapPin size={12} />
@@ -546,7 +556,7 @@ export default function App() {
             {tab === 'holidays' && <><h1>Holidays <em>{view.y}</em></h1><div className="head-sub">{view.y}年 中国大陆法定节假日安排</div></>}
             {tab === 'favorites' && <><h1>Favorites</h1><div className="head-sub">收藏的名言 · 共 {favs.length} 句</div></>}
           </div>
-          <MonthStamp month={view.m} />
+          <MonthStamp month={view.m} index={photoIndex} />
         </header>
 
         <div className="tab-row">

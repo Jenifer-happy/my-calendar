@@ -240,6 +240,11 @@ dialog[open] { animation: unfold .19s cubic-bezier(.2,.72,.22,1); }
   -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
 }
 .ph-pill.today svg { color: #df176c; }
+.photo-retry {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  padding: 9px 15px; font-size: 13px;
+}
+.photo-retry:hover { background: #fffdf8; color: #a22451; }
 .ph-pill.off { color: #a22451; }
 .photo-cap {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 2;
