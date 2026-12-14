@@ -1,0 +1,173 @@
+const {chromium}=require('playwright')
+const fs=require('fs'),assert=require('assert/strict'),path=require('path'),{pathToFileURL}=require('url')
+const esbuild=require('esbuild')
+const root=path.resolve(process.argv[2]||'.build/web')
+async function run(){
+ esbuild.buildSync({entryPoints:['src/events.ts','src/cal.ts','src/photos.ts','src/quotes.ts'],outdir:'.build/t',format:'cjs',bundle:true,platform:'node'})
+ const cal=require('../.build/t/cal.js'),ev=require('../.build/t/events.js'),pic=require('../.build/t/photos.js'),{QUOTES}=require('../.build/t/quotes.js')
+ const t=cal.parseYmd('2026-12-14')
+ const facts=require('../content/knowledge.json')
+ const links=new Set(JSON.parse(fs.readFileSync(path.join(root,'sources.json'),'utf8')))
+ assert.equal(Object.keys(facts).length,366)
+ assert.equal(new Set(Object.values(facts).map(f=>f.title)).size,366)
+ for(let i=0;i<366;i++){
+   const key=cal.ymd(new Date(2028,0,i+1,12)).slice(5), fact=facts[key]
+   assert(fact?.title && fact.topic && fact.source && fact.detail,key)
+   if(fact.url)assert(new URL(fact.url).protocol==='https:' && links.has(fact.url))
+ }
+ for(const phrase of ['正月15是小明的生日','帮我记录下正月 15 是小明的生日','每年农历正月十五是小明的生日','农历正月十五是小明的生日']){
+   const d=ev.parseLocal(phrase,t)[0]
+   assert.deepEqual([d.title,d.month,d.day,d.repeat],['小明的生日',1,15,'lunar'])
+   assert.equal(cal.ymd(ev.nextOccurrence(d,t).date),'2027-02-20')
+   assert.equal(cal.ymd(ev.nextOccurrence(d,cal.parseYmd('2027-02-21')).date),'2028-02-09')
+   assert.equal(ev.occursOn(d,cal.parseYmd('2027-02-21')),false)
+ }
+ assert.equal(ev.parseLocal('农历八月廿五家庭聚会',t)[0].day,25)
+ assert.equal(QUOTES.length,330)
+ assert.equal(new Set(QUOTES.map(x=>x[0])).size,330)
+ assert.match(QUOTES[cal.dayNumber(t)*97%330][0],/stop questioning/)
+ assert.equal(cal.solarTermOf(cal.parseYmd('2026-12-22')),'冬至')
+ const index=pic.buildIndex(pic.BUILTIN_PHOTOS)
+ const rows=require('../original/captured-days.json')
+ let count=0
+ for(const [date,id] of rows){
+   const photo=pic.photoFor(index,+date.slice(0,4),+date.slice(4,6),+date.slice(6,8))
+   assert(photo.full.includes(id),date+' '+photo.full)
+   if(photo.url.startsWith('photos/') && fs.statSync(path.join(root,photo.url)).size>10000) count++
+ }
+ console.log('Photos matching on disk:',count,'/',rows.length)
+ if(process.argv[2])assert.equal(count,rows.length)
+ const b=await chromium.launch({channel:'chrome',headless:true})
+ try{
+ const p=await b.newPage({timezoneId:'Asia/Shanghai',viewport:{width:1120,height:782},offline:true,reducedMotion:'reduce'})
+ const errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,170))})
+ p.setDefaultTimeout(3200)
+ await p.clock.setFixedTime(new Date('2026-12-14T06:00:00Z'))
+ await p.goto(pathToFileURL(path.join(root,'index.html')).href)
+ const L=s=>p.locator(s), click=s=>L(s).click(),txt=s=>L(s).innerText(),button=(s,n)=>L(s).getByText(n,{exact:false}).first().click()
+ await L('.page-photo.loaded').waitFor()
+ await p.evaluate(()=>document.fonts.ready)
+ const checkTodayHeart=async day=>{
+   assert.equal(await L('.today-heart').count(),1)
+   const today=L('.cell[aria-current="date"]')
+   assert.equal(await today.locator('.num').innerText(),day)
+   assert(await today.locator('.today-heart').evaluate(heart=>{
+     const h=heart.getBoundingClientRect(),n=heart.nextElementSibling.getBoundingClientRect()
+     return getComputedStyle(heart).fill==='rgb(225, 26, 113)' && h.width>h.height && h.height>=30 &&
+       Math.abs(h.x+h.width/2-n.x-n.width/2)<1 && Math.abs(h.y-n.y)<1
+   }))
+ }
+ const checkHolidayOutlines=async expected=>{
+   const result=await L('.cell.off').evaluateAll(days=>days.map(day=>{
+     const line=getComputedStyle(day,'::before')
+     const rgb=line.borderTopColor.match(/\d+/g).map(Number)
+     return {
+       clear:getComputedStyle(day).backgroundColor==='rgba(0, 0, 0, 0)',
+       yellow:rgb[0]>220 && rgb[1]>165 && rgb[2]<100 && parseFloat(line.borderTopWidth)>0 && line.borderTopWidth===line.borderBottomWidth,
+       edges:(parseFloat(line.borderLeftWidth)>0?'L':'')+(parseFloat(line.borderRightWidth)>0?'R':'')
+     }
+   }))
+   assert.deepEqual(result,expected.map(edges=>({clear:true,yellow:true,edges})))
+   assert(await L('.cell:not(.off)').evaluateAll(days=>days.every(day=>getComputedStyle(day,'::before').content==='none')))
+ }
+ await checkTodayHeart('14')
+ assert.match(await txt('.pq-en'),/stop questioning/)
+ await checkHolidayOutlines(['L','','R'])
+ const checkCard=async(minWidth)=>{
+   const w=await L('.desk').boundingBox(), photo=await L('.page-photo').boundingBox()
+   assert(photo.width>=minWidth && w.width-photo.width<=17)
+   const page=await L('.page').boundingBox()
+   assert(Math.abs(photo.height/page.height-2/3)<.01,'Daily photo should fill two thirds on short quotes')
+   assert(await L('.paper').evaluate(e=>e.scrollHeight<=e.clientHeight+1))
+   assert.equal(await L('.desk-glass img').getAttribute('src'),await L('.page-photo img').getAttribute('src'))
+   assert.equal(await L('.desk-glass').getAttribute('aria-hidden'),'true')
+   const grid=await L('.grid.body').boundingBox(), last=await L('.cell').last().boundingBox()
+   assert(last.x+last.width<=grid.x+grid.width+1 && last.width>=60)
+   assert(await L('.cell').evaluateAll(cells=>cells.every((cell,i)=>{
+     const num=cell.querySelector('.num').getBoundingClientRect(),box=cell.getBoundingClientRect()
+     const first=cells[i-i%7].querySelector('.num').getBoundingClientRect()
+     return Math.abs(num.y-first.y)<1 && Math.abs(num.x+num.width/2-box.x-box.width/2)<1
+   })))
+ }
+ await checkCard(430)
+ const checkStamp = async selector => {
+   await p.waitForFunction(s=>document.querySelector(s)?.naturalWidth > 0,selector)
+   const src = await L(selector).getAttribute('src')
+   assert(src.startsWith('photos/') && fs.existsSync(path.join(root,src)))
+   return src
+ }
+ const decemberStamp = await checkStamp('.head .stamp-paper img')
+ await p.screenshot({path:'.build/cal-preview.png',animations:'disabled'})
+ await require("./thoughts.cjs")(p)
+ assert.equal(await txt('.fact-line'),facts['12-14'].title)
+ await click('.daily-fact')
+ assert.equal(await txt('#fact-detail'),facts['12-14'].detail)
+ assert.equal(await L('.fact-reader a').getAttribute('href'),facts['12-14'].url)
+ await p.keyboard.press('ArrowRight')
+ assert.equal(await txt('.cell.selected .num'),'14')
+ await p.keyboard.press('Escape')
+ await L('.fact-reader').waitFor({state:'hidden'})
+ await p.keyboard.press('ArrowRight')
+ assert.equal(await txt('.fact-line'),facts['12-15'].title)
+ await click('.daily-fact')
+ assert.equal(await txt('.fact-reader footer'),facts['12-15'].source)
+ await click('[aria-label="关闭每日一知"]')
+ await click('.today-btn')
+ assert.equal(await txt('.fact-line'),facts['12-14'].title)
+ await p.setViewportSize({width:1440,height:900});await checkCard(550)
+ await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'})
+ await checkTodayHeart('14')
+ await checkHolidayOutlines(['L','','R'])
+ await click('[title="只看图片"]');await L('.page.peek').waitFor()
+ await click('[title="返回"]');await L('.paper-quote').waitFor()
+ await p.screenshot({path:'.build/cal-dark.png',animations:'disabled'})
+ await p.emulateMedia({colorScheme:'light',reducedMotion:'reduce'})
+ await p.setViewportSize({width:1120,height:782})
+ await click('[title="收藏名言"]');await button('.tabs','日程')
+ await L('.nl-box input').fill('帮我记录下正月 15 是小明的生日');await click('.nl-box .primary')
+ assert.match(await txt('.draft-preview'),/正月十五/)
+ await L('.note-in').fill('本地测试');await click('.modal-foot .primary')
+ await click('.ev-main');assert.match(await txt('.pe'),/小明的生日/)
+ assert.equal(await txt('.cell.selected .num'),'20')
+ await click('.today-btn');await click('[title="添加日程"]')
+ assert(await L('.title-in').evaluate(e=>document.activeElement===e))
+ await p.keyboard.press('Escape')
+ await L('.modal').waitFor({state:'hidden'})
+ await click('[title="添加日程"]')
+ await L('.title-in').fill('测试行程');await click('.modal-foot .primary')
+ await p.reload();await L('.pe').waitFor();assert.match(await txt('.pe'),/测试行程/)
+ await button('.tabs','收藏');assert.match(await txt('.fav-card'),/stop questioning/)
+ await button('.tabs','日程');assert.equal(await L('.ev-row').count(),2)
+ await L('.ev-row button[title="编辑"]').first().click();await L('.title-in').fill('变更');await click('.modal-foot .primary')
+ assert.match(await txt('.ev-list'),/变更/)
+ p.once('dialog',async d=>d.accept());await L('.ev-row button[title="删除"]').first().click()
+ assert.equal(await L('.ev-row').count(),1)
+ await button('.tabs','放假安排');assert.match(await txt('.plan'),/调休上班/)
+ await click('[aria-label="下一页"]');assert.match(await txt('.plan'),/春节/)
+ await p.setViewportSize({width:966,height:620});await click('.today-btn');await click('[aria-label="下一页"]')
+ assert.notEqual(await checkStamp('.head .stamp-paper img'),decemberStamp)
+ assert(await L('.tab-row').evaluate(e=>e.scrollWidth<=e.clientWidth+6))
+ await checkCard(365)
+ await checkHolidayOutlines(['L','','R'])
+ assert.equal(await L('.cell.work .num').innerText(),'31')
+ const layout=await p.evaluate(()=>[document.documentElement.scrollWidth,document.documentElement.scrollHeight,document.querySelector('.cell:last-child').getBoundingClientRect().bottom])
+ console.log('Small window',layout);assert(layout[0]<=966&&layout[2]<=620)
+ await p.keyboard.press('ArrowRight')
+ await click('.today-btn');await p.keyboard.press('ArrowLeft');assert.equal(await txt('.cell.selected .num'),'13')
+ await checkTodayHeart('14')
+ assert.deepEqual(errors,[])
+ await p.clock.setFixedTime(new Date('2027-02-06T07:00:00Z'))
+ await p.reload()
+ await L('.page-photo.loaded').waitFor()
+ assert.match(await txt('.pb-next'),/春节假期.*第\s*2\s*天/)
+ await checkHolidayOutlines(['L','','R','L','','','','','R'])
+ await checkTodayHeart('6')
+ await p.clock.setFixedTime(new Date('2027-06-09T07:00:00Z'))
+ await p.reload()
+ await L('.cell.today.off').waitFor()
+ await checkHolidayOutlines(['LR'])
+ await checkTodayHeart('9')
+ console.log('PASS 366 daily facts, reader, quotes, lunar recurrence, terms, offline UI, image, event CRUD, favorite persistence, holiday outlines, today heart, arrows')
+ }finally{await b.close()}
+}
+run().catch(e=>{console.error(e);process.exitCode=1})

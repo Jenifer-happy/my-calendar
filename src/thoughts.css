@@ -1,0 +1,70 @@
+:root { --thought: var(--accent); }
+@media (prefers-color-scheme: dark) {
+  :root { --thought: #fa95bd; }
+}
+.thought-button {
+  display: inline-flex; align-items: center; gap: 4px; margin-right: 6px;
+  font-size: 12px; font-weight: 500; white-space: nowrap; color: var(--thought);
+}
+.thought-button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.thought-button span { font-size: 11px; }
+.thought-button:focus-visible, .thought-sheet button:focus-visible {
+  outline: 2px solid var(--thought); outline-offset: 2px; border-radius: 4px;
+}
+.thought-mark {
+  position: absolute; top: 2px; right: calc(100% + 1px); stroke-width: 2;
+  color: var(--thought); pointer-events: none;
+}
+@media (max-width: 1110px), (max-height: 680px) {
+  .paper-bottom { gap: 8px; }
+  .pb-actions .icon-btn { width: 24px; }
+  .thought-button { margin-right: 3px; }
+  .pb-line { font-size: 12px; }
+  .thought-mark { width: 10px; right: 100%; }
+}
+.cell.today .thought-mark { right: calc(100% + 3px); }
+@media (max-height: 755px) {
+  .rows-6 .cell:has(.thought-mark) .c-evs { top: calc(50% - 3px); }
+}
+
+.thought-sheet {
+  width: min(510px, 90vw); max-height: 90vh;
+}
+.thought-sheet article { padding: 28px 34px; display: flex; flex-direction: column; max-height: 86vh; }
+.thought-sheet header, .thought-sheet h2, .thought-sheet footer {
+  display: flex; align-items: center; gap: 10px; flex: none;
+}
+.thought-sheet h2 { font: 600 25px/1.3 var(--cn-serif); margin: 0 0 8px; gap: 9px; letter-spacing: .07em; }
+.thought-sheet h2 svg { color: var(--thought); stroke-width: 1.6; }
+.thought-sheet time, .thought-sheet footer span { color: var(--muted); font-size: 12px; }
+.thought-sheet header time { letter-spacing: .06em; }
+.thought-sheet .postage { --stamp: 57px; margin-right: 10px; }
+.thought-sheet header .icon-btn { align-self: start; margin: -12px -17px 0 5px; }
+.thought-sheet textarea {
+  width: 100%; height: 136px; margin: 25px 0 22px; padding: 0; flex: none;
+  font: 16px/34px var(--cn-serif); color: var(--ink); letter-spacing: .04em;
+  border: 0; outline: none; resize: none;
+  background: repeating-linear-gradient(transparent 0 33px, var(--hair-2) 33px 34px) local;
+}
+.thought-sheet textarea:focus-visible { box-shadow: 0 1px 0 var(--accent-soft); }
+.thought-sheet footer span { display: flex; gap: 4px; align-items: center; margin-right: auto; }
+.thought-sheet kbd {
+  font: 13px/20px var(--sans); color: var(--ink-2); border: 1px solid var(--hair-2);
+  background: var(--raised); border-radius: 5px; min-width: 23px; text-align: center;
+}
+.thought-sheet kbd + kbd { padding: 0 6px; margin-right: 4px; font-size: 12px; }
+.thought-list { overflow-y: auto; min-height: 0; }
+.thought-list:not(:empty) { margin-top: 22px; border-top: 1px solid var(--hair-2); }
+.thought-entry {
+  display: grid; grid-template-columns: auto minmax(0,1fr) 30px 30px; align-items: start;
+  padding: 14px 0; border-bottom: 1px solid var(--hair);
+}
+.thought-entry:last-child { border: none; padding-bottom: 0; }
+.thought-entry time { margin-top: 7px; font-variant-numeric: tabular-nums; }
+.thought-entry p { margin: 3px 10px 0 17px; font-size: 14px; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+.thought-entry button:disabled { opacity: .4; cursor: default; }
+.thought-error { color: var(--accent); margin: 12px 0 0; font-size: 13px; }
+@media (max-height: 690px) {
+  .thought-sheet article { padding-block: 22px; }
+  .thought-sheet textarea { height: 102px; margin: 18px 0; }
+}

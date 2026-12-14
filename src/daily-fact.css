@@ -1,0 +1,26 @@
+.daily-fact {
+  display: flex; align-items: center; gap: 10px; text-align: left;
+  padding: 10px 0 0; margin: 13px 0 0; border-top: 1px solid var(--hair);
+  color: var(--paper-ink-2); font-size: 13px; line-height: 20px;
+}
+.fact-label {
+  display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
+  color: var(--gold); font-size: 12px; font-weight: 600;
+}
+.daily-fact > svg { margin-left: auto; flex-shrink: 0; color: var(--paper-muted); }
+.daily-fact:hover, .daily-fact:hover > svg { color: var(--gold); }
+.fact-reader { width: min(476px,90vw); max-height: 85vh; }
+.fact-reader article { padding: 27px 32px; }
+.fact-reader header, .fact-reader a { display: flex; gap: 12px; align-items: center; }
+.fact-reader header, .fact-reader footer { font-size: 12px; color: var(--muted); }
+.fact-reader .fact-label { font-size: 14px; }
+.fact-reader .icon-btn { margin-left: auto; margin-right: -7px; }
+.fact-reader h2 { margin: 22px 0 12px; font: 600 23px/1.55 var(--cn-serif); text-wrap: balance; }
+.fact-reader p { color: var(--ink-2); font-size: 15px; line-height: 1.95; margin: 0; }
+.fact-reader footer { border-top: 1px solid var(--hair-2); margin-top: 24px; padding-top: 16px; line-height: 1.5; }
+.fact-reader a { width: fit-content; gap: 5px; color: var(--gold); text-decoration: none; }
+.fact-reader a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.fact-reader a svg { flex-shrink: 0; }
+@media (max-height:730px), (max-width:1050px) {
+  .daily-fact { margin-top: 8px; padding-top: 6px; font-size: 12px; gap: 7px; }
+}

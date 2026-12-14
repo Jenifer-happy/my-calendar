@@ -1,0 +1,31 @@
+.postage {
+  --stamp: 76px;
+  --stamp-ink: #764f34;
+  position: relative; display: block; width: var(--stamp); aspect-ratio: 10 / 12;
+  margin: 0 5px 0 auto; flex: none; user-select: none; -webkit-user-select: none;
+  filter: drop-shadow(0 2px 2px #41281338) drop-shadow(0 0 .6px #58392152);
+}
+.stamp-paper {
+  position: absolute; inset: 0; padding: 9%;
+  transform: rotate(7deg); background: #fffdf5;
+  /* Punched holes along the four edges of the sheet. */
+  --punch: radial-gradient(circle, transparent 29%, #000 35%);
+  --edges: var(--punch) 0 -4.545% / 10% 8.333% repeat-x,
+           var(--punch) 0 104.545% / 10% 8.333% repeat-x,
+           var(--punch) -5.556% 0 / 10% 8.333% repeat-y,
+           var(--punch) 105.556% 0 / 10% 8.333% repeat-y;
+  -webkit-mask: var(--edges), linear-gradient(#000 0 0) center/90% 91.67% no-repeat;
+  mask: var(--edges), linear-gradient(#000 0 0) center/90% 91.67% no-repeat;
+}
+.stamp-paper img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; filter: saturate(.72); }
+.seal {
+  position: absolute; width: 112%; bottom: 2%; right: 81%; color: var(--stamp-ink);
+  opacity: .72; transform: rotate(-11deg); pointer-events: none;
+}
+@media(prefers-color-scheme: dark) {
+  .postage { --stamp-ink: #e4c5a2; }
+  .stamp-paper { background: #e9dfcd; }
+}
+@media (max-height: 735px), (max-width: 1060px) { .postage { --stamp: 60px; } }
+@media (min-height: 840px) and (min-width:1300px) { .postage { --stamp: 84px; } }
+@media (max-width: 500px) { .head .postage { display:none; } }

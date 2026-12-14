@@ -1,0 +1,22 @@
+node_modules/
+.build/
+*.app/
+*.zip
+content/photos/
+*.part
+.DS_Store
+src/local-photos.json
+
+# Personal data, exports and local previews
+journal*.json
+我的日历-*.json
+/*预览.png
+.env
+.env.*
+*.pem
+*.p12
+*.key
+
+# Only the public photo index is needed from the archived app.
+/original/*
+!/original/captured-days.json
